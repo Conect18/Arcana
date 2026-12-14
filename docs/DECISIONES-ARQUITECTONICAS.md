@@ -43,6 +43,6 @@ Fecha de aprobación: 14 de diciembre de 2026 · Proyecto Supabase: `bodyjrtqkop
 
 ## Consecuencias aplicadas en código (2026-12-14)
 - `frontend/src/lib/supabaseClient.js`: cliente público (anon + RLS) o `null` en modo local.
-- `supabase/migrations/20261214120000_init_arcana.sql`: esquema + RLS (preparada, **sin aplicar**).
-- `supabase/functions/ai-reading/`: IA en servidor con límites (preparada, **sin desplegar**).
+- `supabase/migrations/20261214120000_init_arcana.sql`: esquema + RLS — **aplicada en producción el 2026-12-14 con autorización expresa** (proyecto `bodyjrtqkopxefmwysjt`, verificado vía CLI).
+- `supabase/functions/ai-reading/`: IA en servidor con límites (preparada y type-checked; **despliegue diferido por decisión del propietario**, pendiente secreto `OPENAI_API_KEY`).
 - Botón de IA y panel de cuenta degradan con mensaje claro hasta que el propietario complete los pasos de `supabase/README.md`.

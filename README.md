@@ -19,8 +19,8 @@ y **suscripciones**.
 | Horóscopo diario | ✅ Determinista por fecha+signo (sin servidor), 4 áreas |
 | Universo | ✅ 11 cuerpos del Sistema Solar con datos educativos reales |
 | Mi Camino | ✅ Perfil local, diario personal CRUD y resumen de actividad (solo en el dispositivo) |
-| Cuentas / Supabase | 🟡 Preparado y versionado (`supabase/migrations` + RLS, cliente frontend gated por env, panel de cuenta en Mi Camino). **Falta que el propietario aplique la migración y cargue las claves públicas** — ver `supabase/README.md` |
-| IA | 🟡 Edge Function `ai-reading` preparada (OpenAI desacoplado, JWT, límite por plan, registro de consumo; claves solo en servidor). **Falta secreto + despliegue del propietario.** Botón en Tarot degrada con mensaje claro hasta entonces |
+| Cuentas / Supabase | 🟢 Migración inicial **aplicada en producción** (2026-12-14, proyecto `bodyjrtqkopxefmwysjt`, RLS activo, verificado por `migration list --linked`). `.env` local configurado con clave pública. Falta sincronizar historial/diario con la cuenta (siguen locales) |
+| IA | 🟡 Edge Function `ai-reading` preparada y type-checked (OpenAI desacoplado, JWT, límite por plan, registro de consumo). **Despliegue diferido por decisión del propietario**; falta `OPENAI_API_KEY` como secreto + `functions deploy`. Botón en Tarot degrada con mensaje claro hasta entonces |
 | Pagos / suscripciones | ⏳ Arquitectura multi-proveedor preparada en BD (sin precios inventados). Investigación previa por proveedor en `docs/PAGOS-INVESTIGACION.md` (Prex, Mercado Pago, DEANDA, Santander) |
 
 > **Honestidad de estado:** «Implementado» = existe y funciona localmente.

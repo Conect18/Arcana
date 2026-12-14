@@ -2,9 +2,14 @@
 
 Proyecto: **`bodyjrtqkopxefmwysjt`** · https://supabase.com/dashboard/project/bodyjrtqkopxefmwysjt
 
-Esta carpeta es código versionado. **Nada aquí se ha aplicado todavía al proyecto real**:
-la migración y el despliegue los ejecuta el propietario con sus credenciales (el agente
-no tiene acceso al panel ni debe tenerlas).
+Esta carpeta es código versionado.
+
+**Estado al 2026-12-14:** proyecto vinculado por CLI (`supabase link`) y **migración inicial
+aplicada en producción con autorización expresa del propietario** (verificado con
+`supabase migration list --linked`: remoto = `20261214120000`). La Edge Function
+**no está desplegada todavía** (decisión del propietario) y el secreto `OPENAI_API_KEY`
+queda pendiente de cargar por el propietario. El agente nunca recibe credenciales del panel;
+la clave `anon` es pública y protegida por RLS.
 
 ## Qué contiene
 
