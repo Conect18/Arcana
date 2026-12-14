@@ -20,7 +20,7 @@ y **suscripciones**.
 | Universo | ✅ 11 cuerpos del Sistema Solar con datos educativos reales |
 | Mi Camino | ✅ Perfil local, diario personal CRUD, resumen de actividad, **registro/inicio de sesión con correo y contraseña** (pestañas en el panel de cuenta + botón «Mi cuenta» en la barra) y **panel de membresías con límites y consumo** |
 | Cuentas / Supabase | 🟢 BD en producción con RLS (migraciones `...120000` y `...133000` aplicadas y verificadas). **Límites por plan activos**: tarot/día 10·50·∞ y IA/día 3·30·150 (Gratuita/Plus/Pro), impuestos en cliente (tarot) y servidor (IA). **Sincronización historial+diario implementada** (`lib/cloud.js`, activa con sesión + plan con nube Plus/Pro, con migración única del histórico local); Gratuita permanece local por diseño |
-| IA | 🟢 Edge Function `ai-reading` **desplegada en producción** (2026-12-14) con secreto `OPENAI_API_KEY` cargado por el propietario. Exige JWT, aplica límite diario por plan y registra consumo en `ai_usage`. Verificado: responde 401 sin sesión. Pendiente: prueba end-to-end con cuenta real |
+| IA | 🟢 Edge Function `ai-reading` **desplegada en producción** (2026-12-14) con secreto `OPENAI_API_KEY` cargado por el propietario. Exige JWT, aplica límite diario por plan y registra consumo en `ai_usage`. Verificado: responde 401 sin sesión. **Prueba end-to-end real completada (2026-12-14)**: cuenta registrada y confirmada en producción, primera interpretación con IA generada y registrada en `ai_usage` |
 | Pagos / suscripciones | ⏳ Arquitectura multi-proveedor preparada en BD (sin precios inventados). Investigación previa por proveedor en `docs/PAGOS-INVESTIGACION.md` (Prex, Mercado Pago, DEANDA, Santander) |
 
 > **Honestidad de estado:** «Implementado» = existe y funciona localmente.
