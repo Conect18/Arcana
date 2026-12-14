@@ -69,6 +69,40 @@ A verificar vía Santander empresas / su pasarela (p. ej. soluciones de pago onl
 
 **Recomendación provisional (pendiente de verificación en fuentes oficiales):** Mercado Pago como proveedor principal por su documentación pública de suscripciones/webhooks, sandbox y operación local; Stripe solo con entidad exterior. Ninguna integración se desarrolla hasta responder la lista siguiente con documentación oficial de cada proveedor.
 
+## 2.bis Verificación en fuentes oficiales (14 dic 2026)
+
+Consultado directamente (URLs en el texto):
+
+- **Mercado Pago — CONFIRMADO.** El portal uruguayo de desarrolladores
+  (`mercadopago.com.uy/developers`) documenta: *Checkout Pro* (página alojada),
+  *Checkout Transparente/API*, **Suscripciones** (cobros recurrentes por API con
+  planes, frecuencia mensual, reintentos automáticos, período de prueba y
+  prorrateo), **webhooks/IPN**, usuarios y tarjetas de prueba, y credenciales por
+  aplicación («Tus integraciones»). Requisitos declarados: cuenta de vendedor +
+  aplicación con credenciales; el sistema de suscripciones «está disponible en
+  siete países» (pendiente confirmar Uruguay en la lista oficial — el portal
+  uruguayo lo documenta activamente) y verificación de datos personales exigida
+  en AR/BR/CL/CO/MX (Uruguay no aparece en esa lista).
+  Fuentes: `developers/es/docs/subscriptions/overview`, `developers/es/docs/checkout-pro/overview`.
+- **DEANDA — DESCARTADO salvo sorpresa comercial.** `deanda.com.uy` muestra
+  beneficios de Grupo ANDA (pago de sueldos, tarjeta prepaga, alimentación):
+  no es una pasarela de cobros web para suscripciones.
+- **Prex — SIN EVIDENCIA PÚBLICA.** El sitio no fue accesible desde este entorno
+  y no consta una API pública para comercios terceros; requeriría contacto
+  comercial directo para confirmar si existe producto de cobros.
+- **Santander / Getnet — REQUIERE CONVENIO.** `getnet.com.uy` bloqueó el acceso
+  automatizado; la adquirencia bancaria implica contrato comercial previo.
+  Sin evidencia de API de autoservicio para un comercio chico.
+- **Stripe — SIN CAMBIOS.** La página oficial de disponibilidad global no expuso
+  la lista de países en el HTML capturado; se mantiene la conclusión previa
+  (sin alta directa desde Uruguay; requiere entidad exterior) hasta confirmarla
+  en la documentación/cuenta oficial.
+
+**Conclusión verificada:** Mercado Pago es el único candidato con documentación
+pública completa de suscripciones + webhooks + sandbox para operar desde Uruguay.
+Implementación preparada (sin desplegar): Edge Functions `mp-checkout` y
+`mp-webhook` en `supabase/functions/` (ver `supabase/README.md`).
+
 ## 3. Preguntas mínimas a cada proveedor (misma lista, respuesta por escrito)
 1. ¿La integración es por API/Checkout con documentación y sandbox públicos?
 2. ¿Soporta **suscripciones** (cobro recurrente mensual) o solo pagos únicos? ¿Con qué mecanismo?

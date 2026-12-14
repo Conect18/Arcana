@@ -10,6 +10,7 @@ import {
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient.js";
 import { fetchPlans, fetchMyPlanId, fetchTodayAiUsage, formatLimit, formatPrice } from "../lib/plans.js";
 import { getSyncContext, fetchCloudJournal, insertCloudJournalEntry, deleteCloudJournalEntry } from "../lib/cloud.js";
+import { createMpCheckout } from "../services/paymentsService.js";
 
 // Panel de cuenta (Supabase Auth). Si el frontend aún no tiene las variables
 // públicas configuradas, lo dice sin romper la experiencia local.
@@ -271,14 +272,34 @@ function PlansPanel() {
   const [plans, setPlans] = useState([]);
   const [myPlanId, setMyPlanId] = useState("gratuita");
   const [aiUsedToday, setAiUsedToday] = useState(null);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [subscribingId, setSubscribingId] = useState(null);
+  const [payMessage, setPayMessage] = useState("");
 
   useEffect(() => {
     let alive = true;
     fetchPlans().then((p) => { if (alive) setPlans(p); });
     fetchMyPlanId().then((id) => { if (alive) setMyPlanId(id); });
     fetchTodayAiUsage().then((n) => { if (alive) setAiUsedToday(n); });
+    if (supabase) {
+      supabase.auth.getSession().then(({ data }) => {
+        if (alive) setLoggedIn(Boolean(data?.session?.user));
+      });
+    }
     return () => { alive = false; };
   }, []);
+
+  async function subscribe(planId) {
+    setPayMessage("");
+    setSubscribingId(planId);
+    try {
+      const url = await createMpCheckout(planId);
+      window.location.href = url;
+    } catch (err) {
+      setSubscribingId(null);
+      setPayMessage(err instanceof Error ? err.message : "No se pudo iniciar el pago.");
+    }
+  }
 
   return (
     <div className="panel">
@@ -307,10 +328,25 @@ function PlansPanel() {
                   IA usada hoy: {aiUsedToday} de {formatLimit(plan.ai_daily_limit)}
                 </p>
               )}
+              {plan.price_cents !== null && plan.price_cents !== undefined && !current && (
+                loggedIn ? (
+                  <button
+                    type="button"
+                    className="primary-button plan-cta"
+                    disabled={subscribingId === plan.id}
+                    onClick={() => subscribe(plan.id)}
+                  >
+                    {subscribingId === plan.id ? "Conectando con Mercado Pago…" : `Suscribirme a ${plan.name}`}
+                  </button>
+                ) : (
+                  <p className="plan-usage">Inicia sesión para suscribirte</p>
+                )
+              )}
             </article>
           );
         })}
       </div>
+      {payMessage ? <p className="ai-error" role="alert">{payMessage}</p> : null}
       <p className="disclaimer">
         Los planes pagos se activarán únicamente con un proveedor real y validación en servidor.
         Todavía no hay cobros: ningún plan pago está a la venta.

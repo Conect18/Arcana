@@ -1561,6 +1561,12 @@ footer {
   font-size: 12.5px;
 }
 
+.plan-cta {
+  margin-top: 16px;
+  width: 100%;
+  justify-content: center;
+}
+
 .moon-panel .panel-title svg {
   color: #c6a3f3;
 }

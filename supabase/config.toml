@@ -27,3 +27,9 @@ additional_redirect_urls = ["http://localhost:4173"]
 
 [functions.ai-reading]
 verify_jwt = true
+
+[functions.mp-checkout]
+verify_jwt = true
+
+[functions.mp-webhook]
+verify_jwt = false

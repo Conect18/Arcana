@@ -54,6 +54,33 @@ Opcionales: `OPENAI_MODEL` (def. `gpt-4o-mini`), `AI_PROVIDER` (def. `openai`),
 Entrar a la app → **Mi Camino** → crear cuenta → en Tarot hacer una tirada y pulsar
 «Interpretación con IA». El consumo queda en la tabla `ai_usage`.
 
+## Pagos con Mercado Pago (Fase 8 — preparado, SIN desplegar)
+
+Investigación verificada en fuentes oficiales el 2026-12-14: ver `docs/PAGOS-INVESTIGACION.md`.
+
+| Archivo | Qué es |
+|---|---|
+| `functions/mp-checkout/index.ts` | Crea la suscripción (preapproval) en Mercado Pago y devuelve `init_point`. Exige sesión y precio real en `plans.price_cents` (si es NULL → 409, no inventa montos). |
+| `functions/mp-webhook/index.ts` | Webhook: verifica firma HMAC, consulta el estado real en la API de MP y recién ahí activa/baja el plan (`verify_jwt = false`: autentica por firma). |
+
+Activación (la ejecuta el propietario, cuando exista cuenta vendedora de Mercado Pago):
+
+```bash
+# 1) Fijar precios reales en la tabla plans (hoy NULL en Plus/Pro):
+#    update public.plans set price_cents = <centavos> where id = 'plus';
+# 2) Secretos del servidor:
+supabase secrets set MERCADO_PAGO_ACCESS_TOKEN=<token de tu aplicación en MP>
+supabase secrets set MP_WEBHOOK_SECRET=<clave de firma de notificaciones>
+supabase secrets set APP_PUBLIC_URL=https://arcana-ashen-beta.vercel.app
+# 3) Desplegar:
+supabase functions deploy mp-checkout
+supabase functions deploy mp-webhook
+# 4) En el panel de tu aplicación de Mercado Pago, registrar como webhook:
+#    https://bodyjrtqkopxefmwysjt.supabase.co/functions/v1/mp-webhook
+```
+
+Sin estos pasos, el botón de suscripción responde «todavía no habilitados» y ningún plan se activa.
+
 ## Reglas permanentes (ver docs/DECISIONES-ARQUITECTONICAS.md)
 
 - Nunca `service_role` ni claves de IA/pagos en el frontend.
