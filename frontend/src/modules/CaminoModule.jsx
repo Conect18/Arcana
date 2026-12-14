@@ -19,6 +19,7 @@ function AccountPanel() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showResend, setShowResend] = useState(false);
   const [mode, setMode] = useState("signup"); // 'signup' | 'signin' — el registro va primero
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -49,6 +50,7 @@ function AccountPanel() {
 
   async function handleAuth(mode) {
     setMessage("");
+    setShowResend(false);
     if (!email.trim() || !password) {
       setMessage("Escribe tu correo electrónico y una contraseña.");
       return;
@@ -69,18 +71,57 @@ function AccountPanel() {
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (error) {
-      setMessage(
-        mode === "signup"
-          ? "No se pudo crear la cuenta. Revisa el correo (puede requerir confirmación) o prueba con otra dirección."
-          : "No se pudo iniciar sesión. Verifica correo y contraseña.",
-      );
-    } else if (mode === "signup") {
-      setMessage("Cuenta creada. Si el proyecto pide confirmación por correo, revisa tu bandeja e inicia sesión.");
-      if (!user) {
-        setPassword("");
-        setConfirmPassword("");
+      const msg = (error.message ?? "").toLowerCase();
+      if (mode === "signup" && (msg.includes("already") || msg.includes("registered"))) {
+        setShowResend(true);
+        setMessage(
+          "Esa dirección ya tiene una cuenta. Inicia sesión con tu contraseña. " +
+          "Si nunca llegaste a confirmar el correo, reenvía la confirmación con el botón de abajo.",
+        );
+      } else if (mode === "signin" && msg.includes("email not confirmed")) {
+        setShowResend(true);
+        setMessage(
+          "Tu correo todavía no está confirmado: por eso aún no puedes entrar. " +
+          "Abre el enlace del correo de ARCANA AI (revisa también la carpeta de spam) o reenvía la confirmación:",
+        );
+      } else if (msg.includes("invalid login")) {
+        setMessage("Correo o contraseña incorrectos. Revisa ambos datos e inténtalo de nuevo.");
+      } else if (mode === "signup") {
+        setMessage(`No se pudo crear la cuenta: ${error.message || "inténtalo de nuevo en unos minutos."}`);
+      } else {
+        setMessage(`No se pudo iniciar sesión: ${error.message || "inténtalo de nuevo en unos minutos."}`);
       }
+    } else if (mode === "signup" && !user) {
+      // Sin sesión inmediata = el proyecto exige confirmar el correo primero.
+      setMode("signin");
+      setShowResend(true);
+      setPassword("");
+      setConfirmPassword("");
+      setMessage(
+        "Cuenta creada. Te enviamos un correo de SUPABASE: ábrelo para confirmar " +
+        "(debe traerte de vuelta a este sitio ya con la sesión iniciada). " +
+        "Si no ves el enlace en tu bandeja, revisa spam o reenvía la confirmación:",
+      );
     }
+  }
+
+  async function handleResend() {
+    if (!email.trim()) {
+      setMessage("Escribe primero tu correo en el campo de arriba.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/` },
+    });
+    setBusy(false);
+    setMessage(
+      error
+        ? "No se pudo reenviar ahora. Espera unos minutos e inténtalo otra vez."
+        : "Correo de confirmación reenviado. Ábrelo: debe traerte a este sitio ya con la sesión iniciada.",
+    );
   }
 
   async function signOut() {
@@ -147,7 +188,7 @@ function AccountPanel() {
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); setShowResend(false); }}
               placeholder="tucorreo@ejemplo.com"
             />
           </label>
@@ -196,6 +237,18 @@ function AccountPanel() {
             </button>
           </div>
           {message ? <p className="field-hint" role="status">{message}</p> : null}
+          {showResend && (
+            <div className="action-row">
+              <button
+                type="button"
+                className="secondary-button small"
+                disabled={busy}
+                onClick={handleResend}
+              >
+                Reenviar correo de confirmación
+              </button>
+            </div>
+          )}
           <p className="field-hint">
             Al crear tu cuenta tu historial podrá acompañarte en cualquier dispositivo.
             Tus datos locales actuales no se borran.
