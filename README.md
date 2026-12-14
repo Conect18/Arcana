@@ -19,9 +19,9 @@ y **suscripciones**.
 | Horóscopo diario | ✅ Determinista por fecha+signo (sin servidor), 4 áreas |
 | Universo | ✅ 11 cuerpos del Sistema Solar con datos educativos reales |
 | Mi Camino | ✅ Perfil local, diario personal CRUD y resumen de actividad (solo en el dispositivo) |
-| Cuentas / Supabase | ⏳ Pendiente — ver «Variables de entorno» |
-| IA | ⏳ Pendiente (capa de servicios backend; nunca claves en el frontend) |
-| Pagos / suscripciones | ⏳ Pendiente — primero investigar cada proveedor (Prex, Mercado Pago, DEANDA, Santander) |
+| Cuentas / Supabase | 🟡 Preparado y versionado (`supabase/migrations` + RLS, cliente frontend gated por env, panel de cuenta en Mi Camino). **Falta que el propietario aplique la migración y cargue las claves públicas** — ver `supabase/README.md` |
+| IA | 🟡 Edge Function `ai-reading` preparada (OpenAI desacoplado, JWT, límite por plan, registro de consumo; claves solo en servidor). **Falta secreto + despliegue del propietario.** Botón en Tarot degrada con mensaje claro hasta entonces |
+| Pagos / suscripciones | ⏳ Arquitectura multi-proveedor preparada en BD (sin precios inventados). Investigación previa por proveedor en `docs/PAGOS-INVESTIGACION.md` (Prex, Mercado Pago, DEANDA, Santander) |
 
 > **Honestidad de estado:** «Implementado» = existe y funciona localmente.
 > Nada se presenta como integrado con servicios externos hasta que exista conexión real.
@@ -64,9 +64,13 @@ Decisiones deliberadas:
 
 - **Sin dependencias nuevas** en esta fase: la navegación la resuelve el estado +
   hash (`#/tarot`, …). Si el proyecto crece a rutas anidadas se evaluará un router.
-- **Sin `@supabase/supabase-js` todavía**: no hay proyecto Supabase creado; agregar la
-  dependencia sin conexión real sería código muerto. La capa `lib/store.js` fue diseñada
-  para migrar a Supabase cambiando la implementación, no los módulos.
+- **Supabase ya existe** (proyecto del propietario `bodyjrtqkopxefmwysjt`, decisión
+  permanente en `docs/DECISIONES-ARQUITECTONICAS.md`): `@supabase/supabase-js` está instalado
+  y el cliente (`lib/supabaseClient.js`) solo se activa si `frontend/.env` define URL + anon key;
+  si no, la app sigue en modo local. La migración SQL y la Edge Function están versionadas en
+  `supabase/` **sin aplicar**: las aplica el propietario (ver `supabase/README.md`).
+- **IA desacoplada**: el frontend llama a `services/aiService.js`, que invoca la Edge Function
+  `ai-reading`; dentro, la interfaz `AiProvider` (OpenAI hoy) es intercambiable.
 - **Sin claves en el frontend**: jamás `service_role` en el cliente. La anon/publishable
   key + URL sí pueden ir en `VITE_*` porque la seguridad la garantiza RLS.
 - **La IA vivirá en backend** (Edge Functions de Supabase): claves solo en servidor,
@@ -103,9 +107,9 @@ Copiar `frontend/.env.example` a `frontend/.env` cuando exista el proyecto Supab
 3. **Tarot** — ✅ catálogo 78, tiradas, historial local.
 4. **Astrología** — ✅ signos y perfil; ⏳ carta natal con efemérides (fase posterior).
 5. **Astronomía** — ✅ catálogo educativo; ⏳ efemérides/eventos en tiempo real.
-6. **IA** — ⏳ backend en Supabase Edge Functions + límites de consumo.
-7. **Cuentas** — ⏳ Supabase Auth + perfiles + RLS + migración del historial local.
-8. **Pagos** — ⏳ investigación por proveedor y webhooks verificados en servidor.
+6. **IA** — 🟡 Edge Function preparada con OpenAI, límites por plan y registro de consumo; falta secreto + despliegue.
+7. **Cuentas** — 🟡 Auth + esquema + RLS preparados y panel de cuenta funcional si hay env; falta aplicar migración y sincronizar historial/diario con la nube.
+8. **Pagos** — 🟡 BD multi-proveedor preparada; investigación previa en `docs/PAGOS-INVESTIGACION.md` antes de desarrollar.
 9. **Pruebas y seguridad** — ⏳ tests, rutas protegidas, revisión RLS.
 10. **Producción** — ⏳ despliegue en Vercel con dominio y monitorización.
 

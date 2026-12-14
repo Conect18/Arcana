@@ -3,6 +3,7 @@ import { Sparkles, Shuffle, RotateCcw, Search, Trash, ChevronRight } from "lucid
 import ModuleHeader from "../components/ModuleHeader.jsx";
 import { TAROT_DECK, SPREADS, cardById, drawReading } from "../data/tarot.js";
 import { getReadings, saveReading, deleteReading, clearReadings, uid } from "../lib/store.js";
+import { requestAiInterpretation } from "../services/aiService.js";
 
 const SUIT_FILTERS = ["Todas", "Mayor", "Bastos", "Copas", "Espadas", "Oros"];
 
@@ -32,6 +33,7 @@ export default function TarotModule({ onGoCamino }) {
   const [selectedReversed, setSelectedReversed] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Todas");
+  const [aiState, setAiState] = useState({ status: "idle", text: "", error: "" });
 
   const spread = SPREADS.find((s) => s.id === spreadId) ?? SPREADS[1];
 
@@ -47,6 +49,31 @@ export default function TarotModule({ onGoCamino }) {
     };
     setReading(entry);
     setHistory(saveReading(entry));
+    setAiState({ status: "idle", text: "", error: "" });
+  }
+
+  async function askAi() {
+    if (!reading) return;
+    setAiState({ status: "loading", text: "", error: "" });
+    try {
+      const cards = reading.cards.map((c) => {
+        const card = cardById.get(c.cardId);
+        return {
+          position: c.position,
+          name: card.name,
+          reversed: c.reversed,
+          meaning: c.reversed ? card.reversed : card.upright,
+        };
+      });
+      const text = await requestAiInterpretation({ question: reading.question, cards });
+      setAiState({ status: "done", text, error: "" });
+    } catch (err) {
+      setAiState({
+        status: "error",
+        text: "",
+        error: err instanceof Error ? err.message : "No se pudo obtener la interpretación con IA.",
+      });
+    }
   }
 
   function openCard(card, reversed = false) {
@@ -179,6 +206,33 @@ export default function TarotModule({ onGoCamino }) {
                 Interpretación simbólica con fines de entretenimiento y reflexión. Las decisiones importantes
                 conviene contrastarlas con información real y criterio propio.
               </p>
+              <div className="ai-box">
+                <h3><Sparkles size={17} /> Interpretación asistida por IA</h3>
+                <p>
+                  Una lectura redactada con IA sobre estas mismas cartas, generada en el servidor
+                  con tu cuenta. Requiere sesión activa y consume tu cuota diaria del plan.
+                </p>
+                {aiState.status === "done" ? (
+                  <article className="reading-item ai-result">
+                    <h4>Interpretación con IA</h4>
+                    <p>{aiState.text}</p>
+                  </article>
+                ) : (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={askAi}
+                    disabled={aiState.status === "loading"}
+                    aria-busy={aiState.status === "loading"}
+                  >
+                    <Sparkles size={16} />
+                    {aiState.status === "loading" ? "Generando interpretación…" : "Pedir interpretación con IA"}
+                  </button>
+                )}
+                {aiState.status === "error" && (
+                  <p className="ai-error" role="alert">{aiState.error}</p>
+                )}
+              </div>
               <div className="action-row">
                 <button type="button" className="secondary-button" onClick={() => setView("historial")}>
                   Ver en mi historial

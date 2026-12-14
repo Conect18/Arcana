@@ -1376,6 +1376,49 @@ footer {
   }
 }
 
+.ai-box {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid rgba(226, 193, 140, 0.35);
+  border-radius: 14px;
+  background: rgba(226, 193, 140, 0.06);
+}
+
+.ai-box h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  color: #e2c18c;
+  margin: 0 0 8px;
+}
+
+.ai-box > p {
+  margin: 0 0 14px;
+  color: #b5aabe;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.ai-result {
+  margin-top: 4px;
+}
+
+.ai-result h4 {
+  margin: 0 0 8px;
+  color: #e2c18c;
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.ai-error {
+  margin-top: 12px;
+  color: #e8b4b8;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .module-card,
   .tarot-card,

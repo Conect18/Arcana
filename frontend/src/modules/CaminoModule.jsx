@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, UserRound, NotebookPen, Trash, Sparkles, Calendar } from "lucide-react";
 import ModuleHeader from "../components/ModuleHeader.jsx";
 import { SIGNS, signById, signFromDate } from "../data/signs.js";
@@ -7,6 +7,142 @@ import {
   getProfile, saveProfile, getJournal, saveJournal,
   getReadings, uid,
 } from "../lib/store.js";
+import { supabase, isSupabaseConfigured } from "../lib/supabaseClient.js";
+
+// Panel de cuenta (Supabase Auth). Si el frontend aún no tiene las variables
+// públicas configuradas, lo dice sin romper la experiencia local.
+function AccountPanel() {
+  const [user, setUser] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (!isSupabaseConfigured || !supabase) {
+    return (
+      <div className="panel">
+        <h2 className="panel-title"><UserRound size={18} /> Tu cuenta</h2>
+        <p>
+          Las cuentas con Supabase están preparadas (ver <code>supabase/</code> en el repositorio),
+          pero este sitio todavía no tiene las variables públicas cargadas
+          (<code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>frontend/.env</code>).
+        </p>
+        <p className="field-hint">
+          Mientras tanto, tu perfil, diario e historial funcionan y se guardan solo en este dispositivo.
+        </p>
+      </div>
+    );
+  }
+
+  async function handleAuth(mode) {
+    setMessage("");
+    if (!email.trim() || !password) {
+      setMessage("Escribe tu correo y una contraseña.");
+      return;
+    }
+    setBusy(true);
+    const { error } = mode === "signup"
+      ? await supabase.auth.signUp({ email: email.trim(), password })
+      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) {
+      setMessage(
+        mode === "signup"
+          ? "No se pudo crear la cuenta. Revisa el correo (puede requerir confirmación) o prueba con otra dirección."
+          : "No se pudo iniciar sesión. Verifica correo y contraseña.",
+      );
+    } else if (mode === "signup") {
+      setMessage("Cuenta creada. Si el proyecto pide confirmación por correo, revisa tu bandeja e inicia sesión.");
+      if (!user) setPassword("");
+    }
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    setMessage("Sesión cerrada en este dispositivo.");
+  }
+
+  return (
+    <div className="panel">
+      <h2 className="panel-title"><UserRound size={18} /> Tu cuenta</h2>
+      {user ? (
+        <>
+          <p>
+            Sesión activa como <strong>{user.email}</strong>. Tu cuenta ya puede sincronizar historial,
+            diario e interpretaciones con IA desde cualquier dispositivo.
+          </p>
+          <div className="action-row">
+            <button type="button" className="secondary-button" onClick={signOut}>
+              Cerrar sesión
+            </button>
+          </div>
+          <p className="field-hint">
+            El perfil y el diario de abajo siguen siendo locales en esta versión; la sincronización
+            completa con la cuenta es el siguiente paso (ver supabase/README.md).
+          </p>
+        </>
+      ) : (
+        <form
+          className="form-grid"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAuth("signin");
+          }}
+        >
+          <label className="field" htmlFor="cuenta-email">
+            <span>Correo electrónico</span>
+            <input
+              id="cuenta-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tucorreo@ejemplo.com"
+            />
+          </label>
+          <label className="field" htmlFor="cuenta-password">
+            <span>Contraseña</span>
+            <input
+              id="cuenta-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Tu contraseña"
+            />
+          </label>
+          <div className="action-row">
+            <button type="submit" className="primary-button" disabled={busy}>
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={busy}
+              onClick={() => handleAuth("signup")}
+            >
+              Crear cuenta
+            </button>
+          </div>
+          {message ? <p className="field-hint" role="status">{message}</p> : null}
+          <p className="field-hint">
+            Al crear tu cuenta tu historial podrá acompañarte en cualquier dispositivo.
+            Tus datos locales actuales no se borran.
+          </p>
+        </form>
+      )}
+    </div>
+  );
+}
 
 export default function CaminoModule({ onGo }) {
   const [profile, setProfile] = useState(() => getProfile());
@@ -60,6 +196,8 @@ export default function CaminoModule({ onGo }) {
         title="Mi Camino"
         intro="Tu perfil, tu diario y tu actividad en ARCANA en un solo lugar. Por ahora todo se guarda únicamente en este dispositivo: las cuentas con Supabase llegarán en la fase de autenticación."
       />
+
+      <AccountPanel />
 
       <div className="panel">
         <h2 className="panel-title"><UserRound size={18} /> Tu perfil local</h2>
