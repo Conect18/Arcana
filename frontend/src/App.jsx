@@ -127,6 +127,15 @@ function App() {
         </div>
         <button
           type="button"
+          className="account-button"
+          onClick={() => navigate("camino")}
+          aria-label="Mi cuenta: registrarse o iniciar sesión"
+        >
+          <UserRound size={17} />
+          <span className="account-button-label">Mi cuenta</span>
+        </button>
+        <button
+          type="button"
           className="menu-button"
           aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={menuOpen}

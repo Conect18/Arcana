@@ -89,3 +89,26 @@ export function saveJournal(entries) {
   write(KEYS.journal, entries.slice(0, MAX_JOURNAL));
   return entries;
 }
+
+// ---- Contador diario de consultas de tarot (límite por membresía) ----
+// Día UTC, alineado con el criterio de la Edge Function de IA.
+// Cuando la cuenta sincronice, este contador local se complementará con
+// el conteo en la nube; el límite de IA siempre se impone en el servidor.
+
+const CONSULT_KEY = "arcana.consult.count.v1";
+
+function consultDayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+export function getTodayConsultCount() {
+  const data = read(CONSULT_KEY, {});
+  if (data.date !== consultDayKey()) return 0;
+  return Number.isInteger(data.count) && data.count >= 0 ? data.count : 0;
+}
+
+export function recordConsultation() {
+  const next = getTodayConsultCount() + 1;
+  write(CONSULT_KEY, { date: consultDayKey(), count: next });
+  return next;
+}

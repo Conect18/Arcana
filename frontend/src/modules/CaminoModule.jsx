@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, UserRound, NotebookPen, Trash, Sparkles, Calendar } from "lucide-react";
+import { BookOpen, UserRound, NotebookPen, Trash, Sparkles, Calendar, Crown, Gem } from "lucide-react";
 import ModuleHeader from "../components/ModuleHeader.jsx";
 import { SIGNS, signById, signFromDate } from "../data/signs.js";
 import { cardById } from "../data/tarot.js";
@@ -8,6 +8,7 @@ import {
   getReadings, uid,
 } from "../lib/store.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient.js";
+import { fetchPlans, fetchMyPlanId, fetchTodayAiUsage, formatLimit, formatPrice } from "../lib/plans.js";
 
 // Panel de cuenta (Supabase Auth). Si el frontend aún no tiene las variables
 // públicas configuradas, lo dice sin romper la experiencia local.
@@ -17,6 +18,8 @@ function AccountPanel() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("signup"); // 'signup' | 'signin' — el registro va primero
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -46,8 +49,18 @@ function AccountPanel() {
   async function handleAuth(mode) {
     setMessage("");
     if (!email.trim() || !password) {
-      setMessage("Escribe tu correo y una contraseña.");
+      setMessage("Escribe tu correo electrónico y una contraseña.");
       return;
+    }
+    if (mode === "signup") {
+      if (password.length < 6) {
+        setMessage("La contraseña debe tener al menos 6 caracteres.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setMessage("Las contraseñas no coinciden. Revísalas e intenta de nuevo.");
+        return;
+      }
     }
     setBusy(true);
     const { error } = mode === "signup"
@@ -62,7 +75,10 @@ function AccountPanel() {
       );
     } else if (mode === "signup") {
       setMessage("Cuenta creada. Si el proyecto pide confirmación por correo, revisa tu bandeja e inicia sesión.");
-      if (!user) setPassword("");
+      if (!user) {
+        setPassword("");
+        setConfirmPassword("");
+      }
     }
   }
 
@@ -95,9 +111,34 @@ function AccountPanel() {
           className="form-grid"
           onSubmit={(e) => {
             e.preventDefault();
-            handleAuth("signin");
+            handleAuth(mode);
           }}
         >
+          <p className="account-intro">
+            {mode === "signup"
+              ? "Crea tu cuenta gratis con correo y contraseña para guardar tu historial y usar la interpretación con IA según tu plan."
+              : "Inicia sesión con tu cuenta de ARCANA AI para continuar tu camino."}
+          </p>
+          <div className="tabs" role="tablist" aria-label="Acceso a tu cuenta">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signup"}
+              className={`tab ${mode === "signup" ? "active" : ""}`}
+              onClick={() => { setMode("signup"); setMessage(""); }}
+            >
+              Registrarse
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signin"}
+              className={`tab ${mode === "signin" ? "active" : ""}`}
+              onClick={() => { setMode("signin"); setMessage(""); }}
+            >
+              Iniciar sesión
+            </button>
+          </div>
           <label className="field" htmlFor="cuenta-email">
             <span>Correo electrónico</span>
             <input
@@ -120,17 +161,37 @@ function AccountPanel() {
               placeholder="Tu contraseña"
             />
           </label>
+          {mode === "signup" && (
+            <label className="field" htmlFor="cuenta-confirm">
+              <span>Confirma tu contraseña</span>
+              <input
+                id="cuenta-confirm"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Repite la contraseña"
+              />
+            </label>
+          )}
           <div className="action-row">
             <button type="submit" className="primary-button" disabled={busy}>
-              Iniciar sesión
+              {busy
+                ? "Procesando…"
+                : mode === "signup"
+                  ? "Crear cuenta gratis"
+                  : "Iniciar sesión"}
             </button>
             <button
               type="button"
               className="secondary-button"
               disabled={busy}
-              onClick={() => handleAuth("signup")}
+              onClick={() => {
+                setMode(mode === "signup" ? "signin" : "signup");
+                setMessage("");
+              }}
             >
-              Crear cuenta
+              {mode === "signup" ? "Ya tengo cuenta" : "Crear una cuenta"}
             </button>
           </div>
           {message ? <p className="field-hint" role="status">{message}</p> : null}
@@ -140,6 +201,66 @@ function AccountPanel() {
           </p>
         </form>
       )}
+    </div>
+  );
+}
+
+const PLAN_TAGLINES = {
+  gratuita: "Para explorar cada día",
+  plus: "Para la consulta frecuente",
+  pro: "Uso intensivo, tarot sin tope diario",
+};
+
+// Membresías: límites de tarot e IA por nivel, precio real cuando exista
+// proveedor de pago (hoy Plus/Pro figuran «Próximamente», sin inventos).
+function PlansPanel() {
+  const [plans, setPlans] = useState([]);
+  const [myPlanId, setMyPlanId] = useState("gratuita");
+  const [aiUsedToday, setAiUsedToday] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetchPlans().then((p) => { if (alive) setPlans(p); });
+    fetchMyPlanId().then((id) => { if (alive) setMyPlanId(id); });
+    fetchTodayAiUsage().then((n) => { if (alive) setAiUsedToday(n); });
+    return () => { alive = false; };
+  }, []);
+
+  return (
+    <div className="panel">
+      <h2 className="panel-title"><Crown size={18} /> Membresías y límites</h2>
+      <p className="panel-intro">
+        Tus consultas de tarot y tus interpretaciones con IA tienen un cupo diario según tu
+        membresía. Sin iniciar sesión aplican los límites del plan Gratuita.
+      </p>
+      <div className="plans-grid">
+        {plans.map((plan) => {
+          const current = plan.id === myPlanId;
+          return (
+            <article key={plan.id} className={`plan-card ${current ? "current" : ""}`}>
+              {current && <span className="plan-badge">Tu plan actual</span>}
+              <Gem size={22} className="plan-gem" />
+              <h3>{plan.name}</h3>
+              <p className="plan-price">{formatPrice(plan)}</p>
+              <p className="plan-tagline">{plan.tagline ?? PLAN_TAGLINES[plan.id] ?? ""}</p>
+              <ul className="plain-list plan-limits">
+                <li>Tarot: {formatLimit(plan.tarot_daily_limit)} por día</li>
+                <li>Interpretación IA: {formatLimit(plan.ai_daily_limit)} por día</li>
+                <li>Historial en la nube: {plan.cloud_sync ? "Incluido" : "Solo este dispositivo"}</li>
+              </ul>
+              {current && aiUsedToday !== null && (
+                <p className="plan-usage">
+                  IA usada hoy: {aiUsedToday} de {formatLimit(plan.ai_daily_limit)}
+                </p>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <p className="disclaimer">
+        Los planes pagos se activarán únicamente con un proveedor real y validación en servidor.
+        Todavía no hay cobros: ningún plan pago está a la venta.
+      </p>
     </div>
   );
 }
@@ -198,6 +319,8 @@ export default function CaminoModule({ onGo }) {
       />
 
       <AccountPanel />
+
+      <PlansPanel />
 
       <div className="panel">
         <h2 className="panel-title"><UserRound size={18} /> Tu perfil local</h2>

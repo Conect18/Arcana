@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Sparkles, Shuffle, RotateCcw, Search, Trash, ChevronRight } from "lucide-react";
 import ModuleHeader from "../components/ModuleHeader.jsx";
 import { TAROT_DECK, SPREADS, cardById, drawReading } from "../data/tarot.js";
-import { getReadings, saveReading, deleteReading, clearReadings, uid } from "../lib/store.js";
+import { getReadings, saveReading, deleteReading, clearReadings, uid, getTodayConsultCount, recordConsultation } from "../lib/store.js";
+import { fetchMyPlanId, planById, formatLimit } from "../lib/plans.js";
 import { requestAiInterpretation } from "../services/aiService.js";
 
 const SUIT_FILTERS = ["Todas", "Mayor", "Bastos", "Copas", "Espadas", "Oros"];
@@ -34,10 +35,26 @@ export default function TarotModule({ onGoCamino }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Todas");
   const [aiState, setAiState] = useState({ status: "idle", text: "", error: "" });
+  const [planId, setPlanId] = useState("gratuita");
+  const [consultCount, setConsultCount] = useState(() => getTodayConsultCount());
+  const [limitHit, setLimitHit] = useState(false);
+
+  useEffect(() => {
+    fetchMyPlanId().then(setPlanId);
+  }, []);
+
+  const plan = planById.get(planId) ?? planById.get("gratuita");
+  const tarotLimit = plan.tarot_daily_limit; // null = ilimitado (plan Pro)
+  const atLimit = tarotLimit !== null && consultCount >= tarotLimit;
 
   const spread = SPREADS.find((s) => s.id === spreadId) ?? SPREADS[1];
 
   function doDraw() {
+    if (tarotLimit !== null && consultCount >= tarotLimit) {
+      setLimitHit(true);
+      return;
+    }
+    setLimitHit(false);
     const cards = drawReading(spread);
     const entry = {
       id: uid(),
@@ -49,6 +66,7 @@ export default function TarotModule({ onGoCamino }) {
     };
     setReading(entry);
     setHistory(saveReading(entry));
+    setConsultCount(recordConsultation());
     setAiState({ status: "idle", text: "", error: "" });
   }
 
@@ -165,6 +183,24 @@ export default function TarotModule({ onGoCamino }) {
                 </button>
               )}
             </div>
+            <p className="usage-line">
+              Consultas de hoy: <strong>{consultCount}{tarotLimit !== null ? ` / ${tarotLimit}` : ""}</strong>
+              {" "}· Plan {plan.name}
+              {tarotLimit === null ? " · Tarot ilimitado" : ` · ${formatLimit(plan.ai_daily_limit)} interpretaciones IA/día`}
+            </p>
+            {(limitHit || atLimit) && (
+              <div className="limit-notice" role="alert">
+                <p>
+                  Alcanzaste tu límite diario de consultas del plan {plan.name} ({formatLimit(tarotLimit)}).
+                  Mañana se renueva. Los planes Plus y Pro amplían tus cupos de tarot e IA.
+                </p>
+                {onGoCamino && (
+                  <button type="button" className="link-button" onClick={onGoCamino}>
+                    Ver membresías en Mi Camino
+                  </button>
+                )}
+              </div>
+            )}
             <p className="field-hint">
               La lectura se guarda en tu historial en este dispositivo. Con una cuenta (próximamente) se sincronizará contigo.
             </p>

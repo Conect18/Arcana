@@ -1419,6 +1419,158 @@ footer {
   line-height: 1.65;
 }
 
+/* ===== CUENTA, PLANES Y LÍMITES ===== */
+
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(226, 193, 140, 0.55);
+  border-radius: 11px;
+  background: rgba(226, 193, 140, 0.08);
+  color: #e2c18c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-button:hover {
+  background: rgba(226, 193, 140, 0.16);
+}
+
+.account-button:focus-visible {
+  outline: 2px solid #e2c18c;
+  outline-offset: 3px;
+}
+
+.account-intro {
+  margin: 0 0 14px;
+  color: #cfc3dd;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.panel-intro {
+  margin: -6px 0 18px;
+  color: #b5aabe;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.usage-line {
+  margin-top: 14px;
+  color: #b8a9ca;
+  font-size: 13.5px;
+}
+
+.usage-line strong {
+  color: #e2c18c;
+}
+
+.limit-notice {
+  margin-top: 12px;
+  padding: 15px 17px;
+  border: 1px solid rgba(232, 180, 184, 0.45);
+  border-radius: 12px;
+  background: rgba(232, 180, 184, 0.07);
+}
+
+.limit-notice p {
+  margin: 0 0 8px;
+  color: #eec9cd;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 26px 18px 20px;
+  border: 1px solid rgba(195, 157, 234, 0.2);
+  border-radius: 15px;
+  background: linear-gradient(150deg, rgba(43, 29, 61, 0.7), rgba(16, 11, 28, 0.95));
+}
+
+.plan-card.current {
+  border-color: rgba(226, 193, 140, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(226, 193, 140, 0.3);
+}
+
+.plan-badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #b38b50, #e2c58d);
+  color: #1b1220;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.plan-gem {
+  color: #d6b779;
+}
+
+.plan-card h3 {
+  font-family: 'Cinzel', serif;
+  font-size: 21px;
+  font-weight: 600;
+  margin: 10px 0 4px;
+  color: #e8d9ff;
+}
+
+.plan-price {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+  font-size: 17px;
+  color: #e2c18c;
+}
+
+.plan-tagline {
+  margin: 6px 0 12px;
+  color: #9d8baa;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.plan-limits {
+  text-align: left;
+  font-size: 13px;
+}
+
+.plan-usage {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(195, 157, 234, 0.16);
+  color: #b8a9ca;
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-button-label {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .module-card,
   .tarot-card,
