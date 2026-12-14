@@ -1,128 +1,185 @@
-
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Sparkles,
-  Moon,
-  Sun,
   Telescope,
+  Sun,
   BookOpen,
   Stars,
   Menu,
   UserRound,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  X,
 } from "lucide-react";
 import "./App.css";
+import TarotModule from "./modules/TarotModule.jsx";
+import AstrologiaModule from "./modules/AstrologiaModule.jsx";
+import UniversoModule from "./modules/UniversoModule.jsx";
+import HoroscopoModule from "./modules/HoroscopoModule.jsx";
+import CaminoModule from "./modules/CaminoModule.jsx";
 
 const modules = [
   {
     id: "tarot",
     icon: Sparkles,
     title: "Consultorio de Tarot",
-    description: "Descubre el mensaje de tus cartas y explora nuevas perspectivas.",
-    label: "78 cartas · Tiradas personalizadas"
+    description: "78 cartas, tiradas personalizadas e historial de tus consultas.",
+    label: "78 cartas · Tiradas interactivas",
   },
   {
     id: "universo",
-    icon: Moon,
+    icon: Telescope,
     title: "Universo",
     description: "Explora la Luna, los planetas y los misterios del cielo.",
-    label: "Astronomía · Cielo en tiempo real"
+    label: "Astronomía · Sistema Solar",
   },
   {
     id: "astrologia",
     icon: Stars,
     title: "Astrología",
-    description: "Conoce tu carta natal y descubre los ciclos astrológicos.",
-    label: "Carta natal · Tránsitos"
-  }, 
+    description: "Conoce los 12 signos y guarda el tuyo en tu perfil.",
+    label: "12 signos · Perfil astrológico",
+  },
   {
     id: "horoscopo",
     icon: Sun,
     title: "Horóscopo diario",
-    description: "Descubre la energía simbólica del día para tu signo zodiacal.",
-    label: "12 signos · Amor · Trabajo · Bienestar"
+    description: "La energía simbólica del día para tu signo zodiacal.",
+    label: "Amor · Trabajo · Bienestar",
   },
   {
     id: "camino",
     icon: BookOpen,
     title: "Mi Camino",
-    description: "Un espacio privado para registrar tus experiencias y reflexiones.",
-    label: "Diario · Historial personal"
-  }
+    description: "Tu perfil, tu diario y el historial de tu experiencia.",
+    label: "Perfil · Diario · Actividad",
+  },
 ];
 
-function App() {
-  const [activeModule, setActiveModule] = useState(null);
+const MODULE_COMPONENTS = {
+  tarot: TarotModule,
+  astrologia: AstrologiaModule,
+  universo: UniversoModule,
+  horoscopo: HoroscopoModule,
+  camino: CaminoModule,
+};
 
-  const selectedModule = modules.find(
-    (module) => module.id === activeModule
+function moduleFromHash() {
+  const id = window.location.hash.replace(/^#\/?/, "").split("?")[0];
+  return modules.some((m) => m.id === id) ? id : null;
+}
+
+function App() {
+  const [activeModule, setActiveModule] = useState(() => moduleFromHash());
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const navigate = useCallback((id) => {
+    setMenuOpen(false);
+    setActiveModule(id);
+    window.location.hash = id ? `/${id}` : "/";
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setActiveModule(moduleFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const selectedModule = modules.find((m) => m.id === activeModule);
+  const ActiveComponent = selectedModule ? MODULE_COMPONENTS[selectedModule.id] : null;
+
+  const navbar = (
+    <header className="navbar">
+      <button
+        type="button"
+        className="brand brand-button"
+        onClick={() => navigate(null)}
+        aria-label="ARCANA AI — Ir al inicio"
+      >
+        <Stars size={25} />
+        <span>
+          ARCANA <b>AI</b>
+        </span>
+      </button>
+
+      <nav className="nav-actions" aria-label="Navegación principal">
+        <div className="nav-links-desktop">
+          {modules.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`nav-link ${activeModule === m.id ? "active" : ""}`}
+              aria-current={activeModule === m.id ? "page" : undefined}
+              onClick={() => navigate(m.id)}
+            >
+              {m.title.replace("Consultorio de ", "").replace(" diario", "")}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="menu-button"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? <X size={23} /> : <Menu size={23} />}
+        </button>
+      </nav>
+
+      {menuOpen && (
+        <nav className="menu-dropdown" aria-label="Menú de secciones">
+          <button type="button" className="menu-item" onClick={() => navigate(null)}>
+            <Stars size={18} /> Inicio
+          </button>
+          {modules.map((m) => {
+            const Icon = m.icon;
+            return (
+              <button key={m.id} type="button" className="menu-item" onClick={() => navigate(m.id)}>
+                <Icon size={18} /> {m.title}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+    </header>
   );
 
-  if (selectedModule) {
-    const Icon = selectedModule.icon;
-
+  if (selectedModule && ActiveComponent) {
     return (
       <main className="app">
-        <header className="navbar">
-          <div className="brand">
-            <Stars size={25} />
-            <span>ARCANA <b>AI</b></span>
-          </div>
-          <button
-            className="menu-button"
-            onClick={() => setActiveModule(null)}
-            aria-label="Volver al inicio"
-          >
-            <ArrowLeft size={23} />
-          </button>
-        </header>
-
-        <section className="module-screen">
-          <div className="module-icon large">
-            <Icon size={34} />
-          </div>
-
-          <span className="section-kicker">
-            EXPLORA ARCANA AI
-          </span>
-
-          <h1>{selectedModule.title}</h1>
-
-          <p>{selectedModule.description}</p>
-
-          <div className="coming-soon">
-            <Sparkles size={20} />
-            <h2>Tu experiencia comienza aquí</h2>
-            <p>
-              Estamos preparando este espacio para ofrecerte
-              una experiencia completa y personalizada.
-            </p>
-          </div>
-
-          <button
-            className="primary-button"
-            onClick={() => setActiveModule(null)}
-          >
-            Volver al inicio <ArrowLeft size={17} />
-          </button>
-        </section>
+        {navbar}
+        <button
+          type="button"
+          className="back-button"
+          onClick={() => navigate(null)}
+        >
+          <ArrowLeft size={17} /> Volver al inicio
+        </button>
+        <ActiveComponent
+          onGo={navigate}
+          onGoCamino={() => navigate("camino")}
+        />
+        <footer>
+          <span>ARCANA AI</span>
+          <span>Explora · Comprende · Descubre</span>
+        </footer>
       </main>
     );
   }
 
   return (
     <main className="app">
-      <header className="navbar">
-        <div className="brand">
-          <Stars size={25} />
-          <span>ARCANA <b>AI</b></span>
-        </div>
-
-        <button className="menu-button" aria-label="Menú">
-          <Menu size={23} />
-        </button>
-      </header>
+      {navbar}
 
       <section className="hero">
         <div className="eyebrow">
@@ -142,15 +199,20 @@ function App() {
 
         <div className="hero-actions">
           <button
+            type="button"
             className="primary-button"
-            onClick={() => setActiveModule("tarot")}
+            onClick={() => navigate("tarot")}
           >
             Comenzar experiencia <ArrowRight size={17} />
           </button>
 
-          <div className="private-label">
+          <button
+            type="button"
+            className="private-label interactive"
+            onClick={() => navigate("camino")}
+          >
             <UserRound size={15} /> Tu espacio personal
-          </div>
+          </button>
         </div>
       </section>
 
@@ -160,7 +222,9 @@ function App() {
             <span className="section-kicker">EXPLORA ARCANA</span>
             <h2>Tu espacio de exploración</h2>
           </div>
-          <span className="module-count">04 EXPERIENCIAS</span>
+          <span className="module-count">
+            {String(modules.length).padStart(2, "0")} EXPERIENCIAS
+          </span>
         </div>
 
         <div className="module-grid">
@@ -169,20 +233,19 @@ function App() {
 
             return (
               <button
+                type="button"
                 className="module-card"
                 key={module.id}
-                onClick={() => setActiveModule(module.id)}
+                onClick={() => navigate(module.id)}
               >
                 <div className="card-top">
                   <div className="module-icon">
                     <Icon size={25} />
                   </div>
-                  <span className="card-number">
-                    0{index + 1}
-                  </span>
+                  <span className="card-number">0{index + 1}</span>
                 </div>
 
-                <h3>{module.title}</h3>
+                <span className="card-title">{module.title}</span>
                 <p>{module.description}</p>
 
                 <div className="card-footer">
