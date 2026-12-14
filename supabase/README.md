@@ -7,8 +7,8 @@ Esta carpeta es código versionado.
 **Estado al 2026-12-14:** proyecto vinculado por CLI (`supabase link`) y **migración inicial
 aplicada en producción con autorización expresa del propietario** (verificado con
 `supabase migration list --linked`: remoto = `20261214120000`). La Edge Function
-**no está desplegada todavía** (decisión del propietario) y el secreto `OPENAI_API_KEY`
-queda pendiente de cargar por el propietario. El agente nunca recibe credenciales del panel;
+`ai-reading` está **desplegada** y el secreto `OPENAI_API_KEY` cargado por el propietario
+(verificado: responde 401 sin sesión). El agente nunca recibe credenciales del panel;
 la clave `anon` es pública y protegida por RLS.
 
 ## Qué contiene
