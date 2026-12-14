@@ -9,6 +9,7 @@ import {
 } from "../lib/store.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabaseClient.js";
 import { fetchPlans, fetchMyPlanId, fetchTodayAiUsage, formatLimit, formatPrice } from "../lib/plans.js";
+import { getSyncContext, fetchCloudJournal, insertCloudJournalEntry, deleteCloudJournalEntry } from "../lib/cloud.js";
 
 // Panel de cuenta (Supabase Auth). Si el frontend aún no tiene las variables
 // públicas configuradas, lo dice sin romper la experiencia local.
@@ -102,8 +103,8 @@ function AccountPanel() {
             </button>
           </div>
           <p className="field-hint">
-            El perfil y el diario de abajo siguen siendo locales en esta versión; la sincronización
-            completa con la cuenta es el siguiente paso (ver supabase/README.md).
+            Tu historial y tu diario se sincronizan con la nube si tu plan lo incluye (Plus/Pro);
+            en el plan Gratuita permanecen solo en este dispositivo. Revisa tu consumo en Membresías, más abajo.
           </p>
         </>
       ) : (
@@ -272,6 +273,30 @@ export default function CaminoModule({ onGo }) {
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [readings] = useState(() => getReadings());
+  const [syncUserId, setSyncUserId] = useState(null);
+
+  // Sincronización del diario con la cuenta (sesión + plan con nube).
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const ctx = await getSyncContext();
+      if (!alive || !ctx.enabled || !ctx.user) return;
+      setSyncUserId(ctx.user.id);
+      try {
+        let cloud = await fetchCloudJournal(ctx.user.id);
+        if (cloud.length === 0) {
+          for (const e of getJournal()) {
+            try { await insertCloudJournalEntry(ctx.user.id, e); } catch { /* fila individual */ }
+          }
+          cloud = await fetchCloudJournal(ctx.user.id);
+        }
+        if (alive && cloud.length > 0) setEntries(cloud);
+      } catch {
+        // Sin conexión o sin permisos: se sigue en modo local.
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
 
   const sign = profile.signId ? signById.get(profile.signId) : null;
   const suggestedFromBirth = useMemo(
@@ -296,17 +321,30 @@ export default function CaminoModule({ onGo }) {
     const title = draftTitle.trim();
     const body = draftBody.trim();
     if (!title && !body) return;
-    const next = [
-      { id: uid(), date: new Date().toISOString(), title: title.slice(0, 80), body: body.slice(0, 1000) },
-      ...entries,
-    ];
+    const entry = {
+      id: uid(),
+      date: new Date().toISOString(),
+      title: title.slice(0, 80),
+      body: body.slice(0, 1000),
+    };
+    const next = [entry, ...entries];
     setEntries(saveJournal(next));
+    if (syncUserId) {
+      insertCloudJournalEntry(syncUserId, entry)
+        .then((cloudId) => {
+          setEntries((current) => current.map((e) => (e.id === entry.id ? { ...e, id: cloudId } : e)));
+        })
+        .catch(() => { /* queda solo local */ });
+    }
     setDraftTitle("");
     setDraftBody("");
   }
 
-  function removeEntry(id) {
+  async function removeEntry(id) {
     setEntries(saveJournal(entries.filter((en) => en.id !== id)));
+    if (syncUserId) {
+      try { await deleteCloudJournalEntry(id); } catch { /* local ya actualizado */ }
+    }
   }
 
   return (
@@ -315,7 +353,7 @@ export default function CaminoModule({ onGo }) {
         icon={BookOpen}
         eyebrow="MI CAMINO · ESPACIO PERSONAL"
         title="Mi Camino"
-        intro="Tu perfil, tu diario y tu actividad en ARCANA en un solo lugar. Por ahora todo se guarda únicamente en este dispositivo: las cuentas con Supabase llegarán en la fase de autenticación."
+        intro="Tu perfil, tu diario y tu actividad en ARCANA en un solo lugar. Tu cuenta ya está activa: el historial y el diario se sincronizan con la nube si tu plan lo incluye (Plus/Pro); en Gratuita permanecen en este dispositivo."
       />
 
       <AccountPanel />
@@ -492,8 +530,8 @@ export default function CaminoModule({ onGo }) {
           </ul>
         )}
         <p className="disclaimer">
-          Privacidad: hoy tu diario vive solo en este navegador. Nunca se sube a ningún servidor.
-          Cuando exista cuenta, tú decides qué se sincroniza.
+          Privacidad: en el plan Gratuita tu diario vive solo en este navegador. Con un plan con
+          nube (Plus/Pro) y sesión iniciada se sincroniza con tu cuenta — solo tú puedes leerlo (RLS).
         </p>
       </div>
     </section>

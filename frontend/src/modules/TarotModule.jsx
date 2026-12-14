@@ -4,6 +4,7 @@ import ModuleHeader from "../components/ModuleHeader.jsx";
 import { TAROT_DECK, SPREADS, cardById, drawReading } from "../data/tarot.js";
 import { getReadings, saveReading, deleteReading, clearReadings, uid, getTodayConsultCount, recordConsultation } from "../lib/store.js";
 import { fetchMyPlanId, planById, formatLimit } from "../lib/plans.js";
+import { getSyncContext, fetchCloudReadings, insertCloudReading, deleteCloudReading, clearCloudReadings } from "../lib/cloud.js";
 import { requestAiInterpretation } from "../services/aiService.js";
 
 const SUIT_FILTERS = ["Todas", "Mayor", "Bastos", "Copas", "Espadas", "Oros"];
@@ -43,6 +44,45 @@ export default function TarotModule({ onGoCamino }) {
     fetchMyPlanId().then(setPlanId);
   }, []);
 
+  // Sincronización con la cuenta (solo con sesión + plan con nube).
+  // Al activar: si la nube está vacía, sube el historial local existente.
+  const [syncUserId, setSyncUserId] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const ctx = await getSyncContext();
+      if (!alive || !ctx.enabled || !ctx.user) return;
+      setSyncUserId(ctx.user.id);
+      try {
+        let cloud = await fetchCloudReadings(ctx.user.id);
+        if (cloud.length === 0) {
+          for (const r of getReadings()) {
+            try { await insertCloudReading(ctx.user.id, r); } catch { /* fila individual */ }
+          }
+          cloud = await fetchCloudReadings(ctx.user.id);
+        }
+        if (alive && cloud.length > 0) setHistory(cloud);
+      } catch {
+        // Sin conexión o sin permisos: se sigue en modo local.
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  async function handleClearHistory() {
+    setHistory(clearReadings());
+    if (syncUserId) {
+      try { await clearCloudReadings(syncUserId); } catch { /* local ya actualizado */ }
+    }
+  }
+
+  async function handleDeleteReading(id) {
+    setHistory(deleteReading(id));
+    if (syncUserId) {
+      try { await deleteCloudReading(id); } catch { /* local ya actualizado */ }
+    }
+  }
+
   const plan = planById.get(planId) ?? planById.get("gratuita");
   const tarotLimit = plan.tarot_daily_limit; // null = ilimitado (plan Pro)
   const atLimit = tarotLimit !== null && consultCount >= tarotLimit;
@@ -67,6 +107,13 @@ export default function TarotModule({ onGoCamino }) {
     setReading(entry);
     setHistory(saveReading(entry));
     setConsultCount(recordConsultation());
+    if (syncUserId) {
+      insertCloudReading(syncUserId, entry)
+        .then((cloudId) => {
+          setHistory((h) => h.map((r) => (r.id === entry.id ? { ...r, id: cloudId } : r)));
+        })
+        .catch(() => { /* queda solo local */ });
+    }
     setAiState({ status: "idle", text: "", error: "" });
   }
 
@@ -202,7 +249,7 @@ export default function TarotModule({ onGoCamino }) {
               </div>
             )}
             <p className="field-hint">
-              La lectura se guarda en tu historial en este dispositivo. Con una cuenta (próximamente) se sincronizará contigo.
+              La lectura se guarda en tu historial en este dispositivo. Con sesión iniciada y un plan con nube (Plus/Pro) también se sincroniza con tu cuenta.
             </p>
           </div>
 
@@ -351,7 +398,7 @@ export default function TarotModule({ onGoCamino }) {
                 <button
                   type="button"
                   className="secondary-button small"
-                  onClick={() => setHistory(clearReadings())}
+                  onClick={handleClearHistory}
                 >
                   <Trash size={15} /> Borrar todo
                 </button>
@@ -373,7 +420,7 @@ export default function TarotModule({ onGoCamino }) {
                       type="button"
                       className="icon-button"
                       aria-label="Eliminar lectura"
-                      onClick={() => setHistory(deleteReading(r.id))}
+                      onClick={() => handleDeleteReading(r.id)}
                     >
                       <Trash size={17} />
                     </button>
@@ -381,7 +428,7 @@ export default function TarotModule({ onGoCamino }) {
                 ))}
               </ul>
               <p className="field-hint">
-                Guardado solo en este dispositivo. Al crear tu cuenta, tu historial viajará contigo.
+                Guardado en este dispositivo. Con sesión iniciada y un plan con nube (Plus/Pro), tu historial también se sincroniza con tu cuenta.
                 {onGoCamino && (
                   <>
                     {" "}<button type="button" className="link-button" onClick={onGoCamino}>Ir a Mi Camino</button>
