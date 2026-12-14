@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Telescope, Search, Info } from "lucide-react";
+import { Telescope, Search, Info, Moon } from "lucide-react";
+import { moonPhase } from "../lib/moon.js";
 import ModuleHeader from "../components/ModuleHeader.jsx";
 import { BODIES } from "../data/planets.js";
 
 const TYPES = ["Todos", "Planeta rocoso", "Gigante gaseoso", "Gigante de hielo", "Estrella", "Satélite natural", "Planeta enano"];
 
 export default function UniversoModule() {
+  const [moon] = useState(() => moonPhase());
   const [type, setType] = useState("Todos");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(BODIES.find((b) => b.id === "tierra"));
@@ -24,6 +26,20 @@ export default function UniversoModule() {
         title="Universo"
         intro="Nuestro Sistema Solar contado con datos reales: tamaños, distancias y curiosidades. Esto es astronomía —ciencia observable—; el lenguaje simbólico de la astrología vive en su propio módulo."
       />
+
+      <div className="panel moon-panel">
+        <h2 className="panel-title"><Moon size={18} /> La Luna hoy</h2>
+        <p className="moon-facts">
+          <strong>{moon.name}</strong> · Iluminación: {(moon.illumination * 100).toFixed(0)}% ·{" "}
+          {moon.waxing ? "Creciente" : "Menguante"} · Edad lunar: {moon.ageDays.toFixed(1)} días ·{" "}
+          {moon.daysToFull <= moon.daysToNew
+            ? `Próxima luna llena en ${moon.daysToFull.toFixed(0)} día(s)`
+            : `Próxima luna nueva en ${moon.daysToNew.toFixed(0)} día(s)`}
+        </p>
+        <p className="field-hint">
+          Calculado en tu dispositivo desde el ciclo sinódico real (sin conexión): la astronomía del cielo de hoy, no un símbolo.
+        </p>
+      </div>
 
       <div className="panel">
         <label className="field" htmlFor="uni-search">

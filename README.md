@@ -17,7 +17,7 @@ y **suscripciones**.
 | Tarot | ✅ Catálogo completo de 78 cartas, 3 tiradas interactivas, interpretaciones al derecho/al revés, historial local |
 | Astrología | ✅ 12 signos con detalle; «mi signo» guardado en el perfil local |
 | Horóscopo diario | ✅ Determinista por fecha+signo (sin servidor), 4 áreas |
-| Universo | ✅ 11 cuerpos del Sistema Solar con datos educativos reales |
+| Universo | ✅ 11 cuerpos del Sistema Solar con datos educativos reales + fase lunar calculada en el dispositivo |
 | Mi Camino | ✅ Perfil local, diario personal CRUD, resumen de actividad, **registro/inicio de sesión con correo y contraseña** (pestañas en el panel de cuenta + botón «Mi cuenta» en la barra) y **panel de membresías con límites y consumo** |
 | Cuentas / Supabase | 🟢 BD en producción con RLS (migraciones `...120000` y `...133000` aplicadas y verificadas). **Límites por plan activos**: tarot/día 10·50·∞ y IA/día 3·30·150 (Gratuita/Plus/Pro), impuestos en cliente (tarot) y servidor (IA). **Sincronización historial+diario implementada** (`lib/cloud.js`, activa con sesión + plan con nube Plus/Pro, con migración única del histórico local); Gratuita permanece local por diseño |
 | IA | 🟢 Edge Function `ai-reading` **desplegada en producción** (2026-12-14) con secreto `OPENAI_API_KEY` cargado por el propietario. Exige JWT, aplica límite diario por plan y registra consumo en `ai_usage`. Verificado: responde 401 sin sesión. **Prueba end-to-end real completada (2026-12-14)**: cuenta registrada y confirmada en producción, primera interpretación con IA generada y registrada en `ai_usage` |
@@ -85,6 +85,7 @@ npm run dev      # desarrollo (Vite)
 npm run build    # build de producción → dist/
 npm run preview  # sirve el build en http://localhost:4173
 npm run lint     # oxlint
+npm test         # tests automáticos (node:test, sin dependencias nuevas)
 ```
 
 Requiere Node ≥ 20 (probado con Node 24).

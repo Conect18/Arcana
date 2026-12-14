@@ -1,8 +1,9 @@
 # ARCANA AI — Investigación de proveedores de pago (paso previo obligatorio)
 
 > Estado: **investigación inicial preparada; verificación con cada proveedor pendiente.**
-> Nota metodológica: en esta sesión no hubo acceso a búsqueda web en vivo, por lo que
-> ningún dato específico de APIs, comisiones o endpoints se afirma como hecho. Este
+> Nota metodológica: al 14 dic 2026 el entorno de desarrollo no tuvo acceso a búsqueda
+> web en vivo (verificado dos veces), por lo que ningún dato específico de APIs,
+> comisiones o endpoints se afirma como hecho. Este
 > documento fija (a) lo que debe verificarse, (b) la arquitectura objetivo y (c) las
 > preguntas exactas a cada proveedor. Decisión permanente: **no implementar pagos
 > simulados ni activar premium sin confirmación verificable** (webhook en servidor).
@@ -51,6 +52,22 @@ A verificar vía Santander empresas / su pasarela (p. ej. soluciones de pago onl
 - [ ] ¿Existe API/pasarela integrable para cobros web de un comercio chico o exige convenio con adquirente?
 - [ ] Recurrencia (débitos automáticos con tarjeta) y webhooks/confirmación; ambiente de pruebas.
 - [ ] Requisitos: cuenta comercial, contrato de adquirencia, plazos y comisiones.
+
+### Stripe (incorporado por pedido del propietario, 14 dic 2026)
+- **Limitación clave a verificar primero:** Stripe no ofrece alta directa de negocios radicados en Uruguay dentro de su lista de países soportados (confirmar lista vigente en la documentación oficial). Operar desde Uruguay suele exigir una entidad en el exterior (p. ej., LLC en EE. UU. vía Stripe Atlas) con cuenta bancaria y obligaciones impositivas fuera del país.
+- **A favor:** la mejor experiencia de desarrollo del mercado — Checkout alojado, suscripciones (Billing) maduras, webhooks firmados, portal del cliente y sandbox excelente; cobra en USD.
+- **En contra para la etapa actual:** el costo y la complejidad legal/contable de mantener una entidad exterior para cobrar UYU a público local, frente a operar con un procesador uruguayo/regulatorio local.
+- **Conclusión provisional:** no recomendado como primer proveedor salvo que ya exista (o se decida crear) una entidad en el exterior; candidato serio si el proyecto se internacionaliza.
+
+| Proveedor | Suscripciones | Webhooks firmados | Sandbox | Presencia local UY | Esfuerzo estimado |
+|---|---|---|---|---|---|
+| Mercado Pago | Sí (a verificar detalle UY) | Sí | Sí | Alta | Bajo–medio |
+| Stripe | Sí (Billing) | Sí | Excelente | Nula directa (requiere entidad exterior) | Alto (legal) |
+| Prex | A verificar | A verificar | A verificar | Media (billetera/tarjeta propia) | Incierto |
+| DEANDA | A verificar | A verificar | A verificar | Media (agregador local) | Incierto |
+| Santander (Getnet u otro) | A verificar (convenio) | A verificar | A verificar | Alta (banco local) | Medio |
+
+**Recomendación provisional (pendiente de verificación en fuentes oficiales):** Mercado Pago como proveedor principal por su documentación pública de suscripciones/webhooks, sandbox y operación local; Stripe solo con entidad exterior. Ninguna integración se desarrolla hasta responder la lista siguiente con documentación oficial de cada proveedor.
 
 ## 3. Preguntas mínimas a cada proveedor (misma lista, respuesta por escrito)
 1. ¿La integración es por API/Checkout con documentación y sandbox públicos?

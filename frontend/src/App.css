@@ -1561,6 +1561,23 @@ footer {
   font-size: 12.5px;
 }
 
+.moon-panel .panel-title svg {
+  color: #c6a3f3;
+}
+
+.moon-facts {
+  margin: 0;
+  color: #cfc3dd;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.moon-facts strong {
+  color: #e8d9ff;
+  font-family: 'Cinzel', serif;
+  font-size: 17px;
+}
+
 @media (max-width: 760px) {
   .plans-grid {
     grid-template-columns: 1fr;

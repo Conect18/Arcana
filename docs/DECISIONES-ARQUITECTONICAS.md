@@ -26,6 +26,7 @@ Fecha de aprobación: 14 de diciembre de 2026 · Proyecto Supabase: `bodyjrtqkop
 - Arquitectura preparada para múltiples proveedores (`provider` en `payments`/`subscriptions`).
 - Investigación previa obligatoria por proveedor antes de desarrollar (ver `PAGOS-INVESTIGACION.md`).
 - Validación y activación **solo en servidor**, vía webhook/confirmación del proveedor.
+- **14 dic 2026:** el propietario suma **Stripe** a la investigación de proveedores, sujeto a verificar su disponibilidad real para operar desde Uruguay (entidad local vs. exterior).
 
 ## 4. Infraestructura
 | Pieza | Elección |

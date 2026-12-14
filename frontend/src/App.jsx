@@ -222,6 +222,14 @@ function App() {
           >
             <UserRound size={15} /> Tu espacio personal
           </button>
+
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => navigate("camino")}
+          >
+            Crear cuenta gratis
+          </button>
         </div>
       </section>
 
