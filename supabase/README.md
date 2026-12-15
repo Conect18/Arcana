@@ -54,7 +54,9 @@ Opcionales: `OPENAI_MODEL` (def. `gpt-4o-mini`), `AI_PROVIDER` (def. `openai`),
 Entrar a la app → **Mi Camino** → crear cuenta → en Tarot hacer una tirada y pulsar
 «Interpretación con IA». El consumo queda en la tabla `ai_usage`.
 
-## Pagos con Mercado Pago (Fase 8 — preparado, SIN desplegar)
+## Pagos con Mercado Pago (Fase 8 — DESPLEGADO el 2026-12-14)
+
+Estado: secretos cargados por el propietario (`MERCADO_PAGO_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `APP_PUBLIC_URL`), funciones `mp-checkout`/`mp-webhook` desplegadas y precios fijados por el propietario en `plans` (Plus $U 299/mes · Pro $U 690/mes). Smoke tests OK (webhook 200 sin datos; checkout 401 sin sesión). Pendiente: registrar la URL `https://bodyjrtqkopxefmwysjt.supabase.co/functions/v1/mp-webhook` en el panel de Mercado Pago (eventos Pagos + Suscripciones) y la compra de prueba end-to-end.
 
 Investigación verificada en fuentes oficiales el 2026-12-14: ver `docs/PAGOS-INVESTIGACION.md`.
 

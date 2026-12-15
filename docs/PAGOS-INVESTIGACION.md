@@ -100,7 +100,7 @@ Consultado directamente (URLs en el texto):
 
 **Conclusión verificada:** Mercado Pago es el único candidato con documentación
 pública completa de suscripciones + webhooks + sandbox para operar desde Uruguay.
-Implementación preparada (sin desplegar): Edge Functions `mp-checkout` y
+Implementación desplegada el 2026-12-14 (secretos cargados por el propietario; precios fijados por él: Plus $U 299/mes · Pro $U 690/mes; pendiente registrar el webhook en el panel de MP y la compra de prueba end-to-end): Edge Functions `mp-checkout` y
 `mp-webhook` en `supabase/functions/` (ver `supabase/README.md`).
 
 ## 3. Preguntas mínimas a cada proveedor (misma lista, respuesta por escrito)
