@@ -3,8 +3,8 @@ import { supabase, isSupabaseConfigured } from "./supabaseClient.js";
 // Catálogo de membresías y sus límites.
 // La fuente de verdad es la tabla `plans` de Supabase (RLS: lectura pública);
 // PLAN_LIMITS es el espejo local de contingencia si aún no hay conexión.
-// Los precios de Plus/Pro quedan NULL («Próximamente») hasta cerrar el
-// proveedor de pago real; nunca se inventan importes.
+// Los precios de Plus/Pro se leen de Supabase cuando están fijados; si un
+// precio está NULL se muestra «Próximamente» y nunca se inventan importes.
 
 export const PLAN_LIMITS = [
   {

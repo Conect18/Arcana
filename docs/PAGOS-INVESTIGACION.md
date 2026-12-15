@@ -100,8 +100,9 @@ Consultado directamente (URLs en el texto):
 
 **Conclusión verificada:** Mercado Pago es el único candidato con documentación
 pública completa de suscripciones + webhooks + sandbox para operar desde Uruguay.
-Implementación desplegada el 2026-12-14 (secretos cargados por el propietario; precios fijados por él: Plus $U 299/mes · Pro $U 690/mes; pendiente registrar el webhook en el panel de MP y la compra de prueba end-to-end): Edge Functions `mp-checkout` y
+Implementación desplegada el 2026-12-14 (secretos cargados por el propietario; precios fijados por él: Plus $U 299/mes · Pro $U 690/mes): Edge Functions `mp-checkout` y
 `mp-webhook` en `supabase/functions/` (ver `supabase/README.md`).
+Estado al 2026-12-15: `mp-checkout` operativo contra Mercado Pago (preapproval 200, suscripción `incomplete` registrada). Pendiente para el 2026-12-19 aprox.: validación de tarjeta de MP ($15 reembolsables; requiere saldo disponible), confirmación de la suscripción y verificación end-to-end del webhook (activación automática del plan). Confirmar la URL del webhook en el panel de MP con los eventos Pagos + Planes y suscripciones.
 
 ## 3. Preguntas mínimas a cada proveedor (misma lista, respuesta por escrito)
 1. ¿La integración es por API/Checkout con documentación y sandbox públicos?
@@ -121,4 +122,4 @@ Implementación desplegada el 2026-12-14 (secretos cargados por el propietario; 
 
 ## 5. Lo ya preparado en el repo
 - Migración: `payments(provider ∈ prex|mercado_pago|deanda|santander, provider_payment_id UNIQUE, status, …)` y `subscriptions` — escritura solo servidor (RLS sin políticas de escritura para el cliente).
-- Catálogo `plans` sin precios (`price_cents NULL` en Plus/Pro) hasta cerrar comisiones y montos con el proveedor real.
+- Catálogo `plans` con precios reales fijados por el propietario (Gratuita 0 · Plus $U 299/mes · Pro $U 690/mes); si un precio quedara `NULL`, la UI muestra «Próximamente» y `mp-checkout` responde 409 sin inventar montos.

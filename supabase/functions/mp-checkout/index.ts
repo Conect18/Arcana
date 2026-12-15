@@ -1,13 +1,15 @@
-// ARCANA AI · Edge Function `mp-checkout` (preparada, sin desplegar)
+// ARCANA AI · Edge Function `mp-checkout` (desplegada)
 // ---------------------------------------------------------------------------
-// Crea una suscripción de Mercado Pago (preapproval) para el usuario con
-// sesión y devuelve la URL de checkout alojada (init_point) para redirigir.
+// Crea una suscripción de Mercado Pago (preapproval, pago pendiente) para el
+// usuario con sesión y devuelve la URL de checkout alojada (init_point).
 // SEGURIDAD: el access token vive SOLO como secreto de Supabase
 // (MERCADO_PAGO_ACCESS_TOKEN). Si el plan no tiene precio cargado en la
 // tabla `plans` (price_cents NULL), responde 409: no se inventan montos.
 //
-// Activación (propietario): ver supabase/README.md — crear la aplicación
-// en Mercado Pago Developers, cargar el token y desplegar esta función.
+// Las notificaciones de Suscripciones no tienen `notification_url` propio:
+// se configuran en el panel de la aplicación de Mercado Pago (ver
+// supabase/README.md). `billing_day_proportional` solo es válido junto con
+// `billing_day`, así que no se envía (el primer cobro es al adherirse).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -22,6 +24,46 @@ function json(body: unknown, status = 200): Response {
     status,
     headers: { ...CORS, "Content-Type": "application/json" },
   });
+}
+
+// Diagnóstico seguro ante rechazos de Mercado Pago (sin exponer secretos ni
+// datos personales): verifica salud del token y permisos de Suscripciones.
+async function logMpDiagnostics(token: string, status: number, requestId: string) {
+  const safeGet = async (path: string): Promise<Record<string, unknown>> => {
+    try {
+      const res = await fetch(`https://api.mercadopago.com${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const out: Record<string, unknown> = { status: res.status };
+      if (res.ok && path === "/users/me") {
+        const u = await res.json().catch(() => null);
+        if (u) {
+          out.site_id = u.site_id ?? null;
+          out.country_id = u.country_id ?? null;
+          out.user_type = u.user_type ?? null;
+          out.tags = Array.isArray(u.tags) ? u.tags : null;
+        }
+      } else if (!res.ok) {
+        out.body = (await res.text().catch(() => "")).slice(0, 300);
+      }
+      return out;
+    } catch (e) {
+      return { error: String(e) };
+    }
+  };
+  const diag = {
+    status,
+    requestId: requestId || null,
+    token: {
+      length: token.length,
+      production: token.startsWith("APP_USR-"),
+      test: token.startsWith("TEST-"),
+      hasWhitespace: /\s/.test(token),
+    },
+    usersMe: await safeGet("/users/me"),
+    preapprovalSearch: await safeGet("/preapproval/search?limit=1"),
+  };
+  console.error("[mp-checkout][diag]", JSON.stringify(diag));
 }
 
 Deno.serve(async (req: Request) => {
@@ -72,7 +114,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Ese plan todavía no tiene precio publicado. Vuelve pronto." }, 409);
   }
 
-  // 3) Crear la suscripción en Mercado Pago (preapproval clásico).
+  // 3) Crear la suscripción en Mercado Pago (preapproval pendiente).
   const appUrl = (Deno.env.get("APP_PUBLIC_URL") ?? "https://arcana-ashen-beta.vercel.app").replace(/\/$/, "");
   const res = await fetch("https://api.mercadopago.com/preapproval", {
     method: "POST",
@@ -81,17 +123,15 @@ Deno.serve(async (req: Request) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      payer_email: user.email,
-      reason: `ARCANA AI · Plan ${plan.name}`,
+      reason: `ARCANA AI - Plan ${plan.name}`.slice(0, 60),
       external_reference: `${user.id}:${planId}`,
-      notification_url: `${supabaseUrl}/functions/v1/mp-webhook`,
+      payer_email: user.email,
       back_url: `${appUrl}/#/camino`,
       auto_recurring: {
         currency_id: plan.currency ?? "UYU",
         transaction_amount: plan.price_cents / 100,
         frequency: 1,
         frequency_type: "months",
-        billing_day_proportional: true,
       },
       status: "pending",
     }),
@@ -99,13 +139,16 @@ Deno.serve(async (req: Request) => {
 
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    console.error("[mp-checkout]", res.status, detail.slice(0, 200));
+    const requestId = res.headers.get("x-request-id") ?? res.headers.get("x-correlation-id") ?? "";
+    console.error("[mp-checkout] Mercado Pago rechazó el preapproval", res.status, detail.slice(0, 500));
+    await logMpDiagnostics(mpToken, res.status, requestId);
     return json({ error: "Mercado Pago no pudo iniciar la suscripción. Intenta de nuevo en unos minutos." }, 502);
   }
 
   const preapproval = await res.json();
   const initPoint: string | undefined = preapproval?.init_point;
   if (!initPoint) {
+    console.error("[mp-checkout] Respuesta sin init_point", JSON.stringify(preapproval).slice(0, 300));
     return json({ error: "Mercado Pago no devolvió la URL de pago." }, 502);
   }
 

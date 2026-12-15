@@ -266,8 +266,8 @@ const PLAN_TAGLINES = {
   pro: "Uso intensivo, tarot sin tope diario",
 };
 
-// Membresías: límites de tarot e IA por nivel, precio real cuando exista
-// proveedor de pago (hoy Plus/Pro figuran «Próximamente», sin inventos).
+// Membresías: límites de tarot e IA por nivel y precio real leído de Supabase.
+// El pago se procesa con Mercado Pago y el plan se activa solo vía webhook.
 function PlansPanel() {
   const [plans, setPlans] = useState([]);
   const [myPlanId, setMyPlanId] = useState("gratuita");
@@ -348,8 +348,8 @@ function PlansPanel() {
       </div>
       {payMessage ? <p className="ai-error" role="alert">{payMessage}</p> : null}
       <p className="disclaimer">
-        Los planes pagos se activarán únicamente con un proveedor real y validación en servidor.
-        Todavía no hay cobros: ningún plan pago está a la venta.
+        El pago se procesa con Mercado Pago. El plan se activa únicamente cuando el servidor
+        confirma la suscripción (webhook verificado); recargar la página no activa nada por sí solo.
       </p>
     </div>
   );

@@ -54,34 +54,33 @@ Opcionales: `OPENAI_MODEL` (def. `gpt-4o-mini`), `AI_PROVIDER` (def. `openai`),
 Entrar a la app → **Mi Camino** → crear cuenta → en Tarot hacer una tirada y pulsar
 «Interpretación con IA». El consumo queda en la tabla `ai_usage`.
 
-## Pagos con Mercado Pago (Fase 8 — DESPLEGADO el 2026-12-14)
+## Pagos con Mercado Pago (Fase 8 — desplegado el 2026-12-14)
 
-Estado: secretos cargados por el propietario (`MERCADO_PAGO_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `APP_PUBLIC_URL`), funciones `mp-checkout`/`mp-webhook` desplegadas y precios fijados por el propietario en `plans` (Plus $U 299/mes · Pro $U 690/mes). Smoke tests OK (webhook 200 sin datos; checkout 401 sin sesión). Pendiente: registrar la URL `https://bodyjrtqkopxefmwysjt.supabase.co/functions/v1/mp-webhook` en el panel de Mercado Pago (eventos Pagos + Suscripciones) y la compra de prueba end-to-end.
+Estado al 2026-12-15: secretos cargados por el propietario (`MERCADO_PAGO_ACCESS_TOKEN` corregido con el Access Token real, `MP_WEBHOOK_SECRET`, `APP_PUBLIC_URL`), funciones `mp-checkout`/`mp-webhook` desplegadas y precios fijados por el propietario en `plans` (Plus $U 299/mes · Pro $U 690/mes). Checkout verificado end-to-end hasta Mercado Pago: crea el preapproval (HTTP 200) y registra la suscripción como `incomplete` (el plan sigue sin activarse hasta que MP confirme el cobro). Pendiente para el 2026-12-19 aprox.: el propietario carga saldo en la tarjeta para pasar la validación de MP ($15 reembolsables), confirmar la suscripción y verificar el webhook (activación automática del plan). Confirmar que en el panel de MP esté registrada la URL `https://bodyjrtqkopxefmwysjt.supabase.co/functions/v1/mp-webhook` con los eventos **Pagos** y **Planes y suscripciones**.
 
 Investigación verificada en fuentes oficiales el 2026-12-14: ver `docs/PAGOS-INVESTIGACION.md`.
 
 | Archivo | Qué es |
 |---|---|
-| `functions/mp-checkout/index.ts` | Crea la suscripción (preapproval) en Mercado Pago y devuelve `init_point`. Exige sesión y precio real en `plans.price_cents` (si es NULL → 409, no inventa montos). |
-| `functions/mp-webhook/index.ts` | Webhook: verifica firma HMAC, consulta el estado real en la API de MP y recién ahí activa/baja el plan (`verify_jwt = false`: autentica por firma). |
+| `functions/mp-checkout/index.ts` | Crea la suscripción (preapproval pendiente) en Mercado Pago y devuelve `init_point`. Exige sesión y precio real en `plans.price_cents` (si es NULL → 409, no inventa montos). Ante rechazo de MP registra un diagnóstico seguro (sin secretos ni datos personales). |
+| `functions/mp-webhook/index.ts` | Webhook: verifica firma HMAC, consulta el estado real en la API de MP (`/preapproval`, `/authorized_payments`, `/v1/payments`) y recién ahí activa/baja el plan (`verify_jwt = false`: autentica por firma). |
 
-Activación (la ejecuta el propietario, cuando exista cuenta vendedora de Mercado Pago):
+Configuración de referencia (ya aplicada en producción; la ejecuta el propietario):
 
 ```bash
-# 1) Fijar precios reales en la tabla plans (hoy NULL en Plus/Pro):
-#    update public.plans set price_cents = <centavos> where id = 'plus';
-# 2) Secretos del servidor:
-supabase secrets set MERCADO_PAGO_ACCESS_TOKEN=<token de tu aplicación en MP>
-supabase secrets set MP_WEBHOOK_SECRET=<clave de firma de notificaciones>
+# 1) Secretos del servidor (MERCADO_PAGO_ACCESS_TOKEN = Access Token de la app de MP,
+#    no la Public Key ni el Client Secret ni la clave de firma):
+supabase secrets set MERCADO_PAGO_ACCESS_TOKEN=<Access Token de tu aplicación en MP>
+supabase secrets set MP_WEBHOOK_SECRET=<clave secreta de firma de notificaciones>
 supabase secrets set APP_PUBLIC_URL=https://arcana-ashen-beta.vercel.app
-# 3) Desplegar:
+# 2) Desplegar:
 supabase functions deploy mp-checkout
 supabase functions deploy mp-webhook
-# 4) En el panel de tu aplicación de Mercado Pago, registrar como webhook:
+# 3) En el panel de tu aplicación de Mercado Pago, registrar como webhook:
 #    https://bodyjrtqkopxefmwysjt.supabase.co/functions/v1/mp-webhook
 ```
 
-Sin estos pasos, el botón de suscripción responde «todavía no habilitados» y ningún plan se activa.
+Sin los secretos/despliegue, el botón de suscripción responde que los pagos no están habilitados y ningún plan se activa.
 
 ## Reglas permanentes (ver docs/DECISIONES-ARQUITECTONICAS.md)
 
